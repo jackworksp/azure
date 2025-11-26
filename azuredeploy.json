@@ -1,0 +1,51 @@
+{
+    "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+    "contentVersion": "1.0.0.0",
+    "parameters": {
+        "appName": {
+            "type": "string",
+            "defaultValue": "SKYXOPS_Access",
+            "metadata": {
+                "description": "The name of the App Registration to create."
+            }
+        },
+        "roleName": {
+            "type": "string",
+            "defaultValue": "Cost Management Reader",
+            "metadata": {
+                "description": "The role to assign to the App."
+            }
+        }
+    },
+    "resources": [
+        {
+            "type": "Microsoft.Resources/deploymentScripts",
+            "apiVersion": "2020-10-01",
+            "name": "createServicePrincipal",
+            "location": "[resourceGroup().location]",
+            "kind": "AzureCLI",
+            "properties": {
+                "azCliVersion": "2.40.0",
+                "retentionInterval": "P1D",
+                "timeout": "PT5M",
+                "cleanupPreference": "OnSuccess",
+                "scriptContent": "result=$(az ad sp create-for-rbac --name $1 --role \"$2\" --query \"{appId:appId, password:password, tenant:tenant}\" -o json); echo $result > $AZ_SCRIPTS_OUTPUT_PATH",
+                "arguments": "[format('{0} \"{1}\"', parameters('appName'), parameters('roleName'))]"
+            }
+        }
+    ],
+    "outputs": {
+        "Tenant_ID": {
+            "type": "string",
+            "value": "[reference('createServicePrincipal').outputs.tenant]"
+        },
+        "Application_Client_ID": {
+            "type": "string",
+            "value": "[reference('createServicePrincipal').outputs.appId]"
+        },
+        "Secret_Key": {
+            "type": "string",
+            "value": "[reference('createServicePrincipal').outputs.password]"
+        }
+    }
+}
